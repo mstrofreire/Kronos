@@ -1,0 +1,209 @@
+{
+  "$schema": "https://github.com/Azure/data-api-builder/releases/latest/download/dab.draft.schema.json",
+  "data-source": {
+    "database-type": "mssql",
+    "connection-string": "@env('SQL_CONNECTION_STRING')",
+    "options": {
+      "set-session-context": true
+    }
+  },
+  "runtime": {
+    "rest": {
+      "enabled": true,
+      "path": "/api",
+      "request-body-strict": true
+    },
+    "graphql": {
+      "enabled": true,
+      "path": "/graphql",
+      "allow-introspection": false,
+      "depth-limit": 6
+    },
+    "mcp": {
+      "enabled": true,
+      "path": "/mcp"
+    },
+    "host": {
+      "mode": "production",
+      "cors": {
+        "origins": ["https://tienda.contoso.com"],
+        "allow-credentials": false
+      },
+      "authentication": {
+        "provider": "EntraID",
+        "jwt": {
+          "audience": "api://tienda-api",
+          "issuer": "https://login.microsoftonline.com/<tenant-id>/v2.0"
+        }
+      }
+    },
+    "cache": {
+      "enabled": true,
+      "ttl-seconds": 30
+    },
+    "telemetry": {
+      "application-insights": {
+        "enabled": true,
+        "connection-string": "@env('APPLICATIONINSIGHTS_CONNECTION_STRING')"
+      }
+    }
+  },
+  "entities": {
+    "Producto": {
+      "source": {
+        "object": "Catalogo.Producto",
+        "type": "table"
+      },
+      "mappings": {
+        "ProductoId": "id",
+        "Nombre": "nombre",
+        "Categoria": "categoria",
+        "Precio": "precio"
+      },
+      "rest": {
+        "enabled": true,
+        "path": "/productos",
+        "methods": ["get"]
+      },
+      "graphql": {
+        "enabled": true,
+        "type": {
+          "singular": "producto",
+          "plural": "productos"
+        }
+      },
+      "cache": {
+        "enabled": true,
+        "ttl-seconds": 300
+      },
+      "permissions": [
+        {
+          "role": "anonymous",
+          "actions": [
+            {
+              "action": "read",
+              "fields": {
+                "include": ["ProductoId", "Nombre", "Categoria", "Precio", "Descripcion"],
+                "exclude": []
+              }
+            }
+          ]
+        },
+        {
+          "role": "gestor-catalogo",
+          "actions": ["create", "read", "update"]
+        }
+      ],
+      "relationships": {
+        "manuales": {
+          "cardinality": "many",
+          "target.entity": "Manual",
+          "source.fields": ["ProductoId"],
+          "target.fields": ["ProductoId"]
+        }
+      }
+    },
+    "Manual": {
+      "source": {
+        "object": "Catalogo.Manual",
+        "type": "table"
+      },
+      "permissions": [
+        {
+          "role": "authenticated",
+          "actions": ["read"]
+        }
+      ],
+      "relationships": {
+        "producto": {
+          "cardinality": "one",
+          "target.entity": "Producto",
+          "source.fields": ["ProductoId"],
+          "target.fields": ["ProductoId"]
+        }
+      }
+    },
+    "ResumenVentas": {
+      "source": {
+        "object": "Ventas.vw_ResumenVentas",
+        "type": "view",
+        "key-fields": ["ProductoId"]
+      },
+      "permissions": [
+        {
+          "role": "authenticated",
+          "actions": ["read"]
+        }
+      ]
+    },
+    "Cliente": {
+      "source": {
+        "object": "Ventas.Cliente",
+        "type": "table"
+      },
+      "permissions": [
+        {
+          "role": "authenticated",
+          "actions": [
+            {
+              "action": "read",
+              "fields": {
+                "include": ["*"],
+                "exclude": ["LimiteCredito"]
+              },
+              "policy": {
+                "database": "@item.TenantId eq @claims.tenantId"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "BuscarHibrido": {
+      "source": {
+        "object": "Api.usp_BuscarHibrido",
+        "type": "stored-procedure",
+        "parameters": {
+          "Texto": "",
+          "Top": 10
+        }
+      },
+      "rest": {
+        "enabled": true,
+        "path": "/buscar",
+        "methods": ["get", "post"]
+      },
+      "graphql": {
+        "enabled": true,
+        "operation": "query"
+      },
+      "permissions": [
+        {
+          "role": "anonymous",
+          "actions": ["execute"]
+        }
+      ]
+    },
+    "PreguntarCatalogo": {
+      "source": {
+        "object": "Api.usp_PreguntarCatalogo",
+        "type": "stored-procedure"
+      },
+      "rest": {
+        "enabled": true,
+        "path": "/preguntar",
+        "methods": ["post"]
+      },
+      "graphql": {
+        "enabled": true,
+        "operation": "mutation"
+      },
+      "permissions": [
+        {
+          "role": "authenticated",
+          "actions": ["execute"]
+        }
+      ]
+    }
+  }
+}

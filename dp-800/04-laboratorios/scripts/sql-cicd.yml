@@ -1,0 +1,120 @@
+# .github/workflows/sql-cicd.yml
+# CI/CD de un SQL Database Project (SDK-style) hacia Azure SQL Database.
+# - CI en cada PR: build + análisis de código + pruebas + informe de despliegue contra staging
+# - CD en main: staging automático -> producción con aprobación (environment "production")
+# - Autenticación OIDC (sin secretos de cliente). Secretos por entorno.
+
+name: SQL CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['Ventas/**', 'Ventas.Tests/**', '.github/workflows/sql-cicd.yml']
+  push:
+    branches: [main]
+    paths: ['Ventas/**']
+  workflow_dispatch:
+
+permissions:
+  id-token: write        # necesario para azure/login con OIDC
+  contents: read
+
+env:
+  PROJECT: Ventas/Ventas.sqlproj
+  DACPAC: Ventas.dacpac
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build (valida sintaxis, referencias y análisis de código)
+        run: dotnet build ${{ env.PROJECT }} -c Release -o out /p:RunSqlCodeAnalysis=true
+
+      - name: Pruebas unitarias contra una base de datos efímera (contenedor SQL Server)
+        run: |
+          docker run -d --name sqltest -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="${{ secrets.TEST_SA_PASSWORD }}" \
+            -p 1433:1433 mcr.microsoft.com/mssql/server:2025-latest
+          sleep 30
+          dotnet tool install -g microsoft.sqlpackage
+          sqlpackage /Action:Publish /SourceFile:out/${{ env.DACPAC }} \
+            /TargetConnectionString:"Server=localhost;Database=VentasTest;User ID=sa;Password=${{ secrets.TEST_SA_PASSWORD }};TrustServerCertificate=True"
+          dotnet test Ventas.Tests/Ventas.Tests.csproj --logger trx
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dacpac
+          path: out/${{ env.DACPAC }}
+
+  deploy-report:
+    if: github.event_name == 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: dacpac }
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Informe de despliegue y script (revisión en la PR)
+        run: |
+          dotnet tool install -g microsoft.sqlpackage
+          sqlpackage /Action:DeployReport /SourceFile:${{ env.DACPAC }} \
+            /TargetConnectionString:"${{ secrets.AZURE_SQL_CONNECTION_STRING }}" /OutputPath:deployreport.xml
+          sqlpackage /Action:Script /SourceFile:${{ env.DACPAC }} \
+            /TargetConnectionString:"${{ secrets.AZURE_SQL_CONNECTION_STRING }}" /DeployScriptPath:deploy.sql
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revision-despliegue
+          path: |
+            deployreport.xml
+            deploy.sql
+
+  deploy-staging:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: dacpac }
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - uses: azure/sql-action@v2.3
+        with:
+          connection-string: ${{ secrets.AZURE_SQL_CONNECTION_STRING }}   # Authentication=Active Directory Default
+          path: './${{ env.DACPAC }}'
+          action: 'publish'
+          arguments: '/p:BlockOnPossibleDataLoss=true /p:DropObjectsNotInSource=false'
+
+  deploy-production:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    environment: production          # Required reviewers + Deployment branches = main (configurado en GitHub)
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: dacpac }
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - uses: azure/sql-action@v2.3
+        with:
+          connection-string: ${{ secrets.AZURE_SQL_CONNECTION_STRING }}   # secreto del ENTORNO production
+          path: './${{ env.DACPAC }}'
+          action: 'publish'
+          arguments: '/p:BlockOnPossibleDataLoss=true'
+      # Recordatorio: los índices vectoriales no se despliegan con DACPAC.
+      # Créalos con un paso posterior idempotente (IF NOT EXISTS ... CREATE VECTOR INDEX ...).

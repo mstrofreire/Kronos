@@ -1,0 +1,27 @@
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "sql-mcp-token",
+      "description": "Token de acceso para el SQL MCP Server de desarrollo (no se guarda en el fichero)",
+      "password": true
+    }
+  ],
+  "servers": {
+    "sql-mcp-dev": {
+      "type": "http",
+      "url": "https://sql-mcp-dev.<region>.azurecontainerapps.io/mcp",
+      "headers": {
+        "Authorization": "Bearer ${input:sql-mcp-token}"
+      }
+    },
+    "sql-mcp-local": {
+      "type": "http",
+      "url": "http://localhost:5000/mcp"
+    },
+    "fabric-agente-ventas": {
+      "type": "http",
+      "url": "<URL copiada de Settings > Model Context Protocol del data agent publicado en Fabric>"
+    }
+  }
+}
