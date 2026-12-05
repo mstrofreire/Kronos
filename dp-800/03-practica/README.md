@@ -6,6 +6,7 @@
 | [preguntas-D2-seguridad-rendimiento-despliegue.md](preguntas-D2-seguridad-rendimiento-despliegue.md) | 40 preguntas del dominio 2 |
 | [preguntas-D3-ia.md](preguntas-D3-ia.md) | 32 preguntas del dominio 3 |
 | [simulacro-examen-50.md](simulacro-examen-50.md) | Simulacro de 50 preguntas con caso práctico (*Contoso Outdoor*) y solucionario |
+| [simulacro-interactivo.html](simulacro-interactivo.html) | El mismo simulacro como página interactiva: ábrela en el navegador. Temporizador de 100 min, hoja de respuestas, marcas para revisar, modo examen o práctica y corrección por dominio |
 | [trampas-y-tecnica-de-examen.md](trampas-y-tecnica-de-examen.md) | 40 trampas, diferencias entre Learn y la documentación vigente, técnica de examen |
 
 Todas las preguntas de este kit son **originales**, escritas a partir del temario oficial, del curso de Learn y de la documentación. **No proceden del examen real.**

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulacro DP-800</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE everyday study tool, calm and exact, like the exam console itself
+   IDEA the Pearson VUE exam screen: one question at a time plus the review grid of all 50
+   PICTURE the live answer sheet: 50 numbered cells that fill, get flagged and finally turn right or wrong
+   COLOUR plum-black ground in both themes, white ink, rose for flags and errors, sea for correct, dusk for answered
+   TYPE Inter Tight light for the big timer and score, Inter for text
+   LAYOUT laptop: question 2/3 left, sheet 1/3 right, timer in the header; phone: title, timer, question, sheet */
+:root{color-scheme:dark;--bg:#1a0f1f;--panel:#24162b;--line:#3a2a43;--ink:#fff;--soft:#cdbfd8;--dusk:#8f7aa8;--rose:#ff8fa3;--sea:#7fdcc4}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+code{font:14px/1.4 ui-monospace,Consolas,monospace;background:#ffffff14;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{border-bottom:1px solid var(--line)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+h1{font:600 clamp(32px,4.4vw,48px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+.sub{color:var(--soft);margin:0}
+.clock{text-align:right}
+.time{font:300 clamp(44px,6vw,72px)/1 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.time.low{color:var(--rose)}
+.meta{color:var(--soft);font-size:14px;white-space:nowrap}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;align-items:center}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.btn:hover{border-color:var(--dusk)}
+.btn.main{background:var(--rose);border-color:var(--rose);color:#2a0d16;font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:44px;padding:0 14px;border:0;background:transparent}
+.seg button[aria-pressed=true]{background:var(--dusk);color:#140a19;font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:28px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,2.4vw,32px)}
+.qhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:var(--soft);font-size:14px;margin-bottom:12px}
+.stem{font-size:19px;line-height:1.5;margin:0 0 20px}
+.opts{display:grid;gap:10px}
+.opt{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:center;text-align:left;min-height:52px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:#00000026}
+.opt:hover{border-color:var(--dusk)}
+.opt .k{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1px solid var(--dusk);font-weight:600;font-size:14px}
+.multi .opt .k{border-radius:7px}
+.opt.sel{border-color:var(--dusk);background:#8f7aa833}
+.opt.sel .k{background:var(--dusk);color:#140a19}
+.opt.ok{border-color:var(--sea);background:#7fdcc41f}
+.opt.ok .k{background:var(--sea);color:#0b201b;border-color:var(--sea)}
+.opt.bad{border-color:var(--rose);background:#ff8fa31f}
+.opt.bad .k{background:var(--rose);color:#2a0d16;border-color:var(--rose)}
+.hint{color:var(--soft);font-size:14px;margin:-8px 0 14px}
+.fb{margin-top:18px;padding:14px 16px;border-radius:12px;border-left:4px solid var(--sea);background:#7fdcc414}
+.fb.no{border-left-color:var(--rose);background:#ff8fa314}
+.fb b{display:block;margin-bottom:4px}
+.nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-top:22px}
+.flag[aria-pressed=true]{border-color:var(--rose);color:var(--rose)}
+details.case{margin-bottom:18px;border:1px solid var(--dusk);border-radius:12px;padding:12px 16px;background:#8f7aa81a}
+details.case summary{cursor:pointer;font-weight:600;min-height:28px}
+details.case ul,details.case ol{padding-left:20px;margin:6px 0}
+details.case p{margin:8px 0}
+.sheet h2,.res h2{font:600 20px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 4px}
+.sheet .sub{font-size:14px;margin-bottom:14px}
+.cells{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.cell{position:relative;aspect-ratio:1;min-height:30px;border-radius:7px;border:1px solid var(--line);background:#00000033;font-size:13px;font-variant-numeric:tabular-nums;padding:0}
+.cell.ans{background:var(--dusk);border-color:var(--dusk);color:#140a19;font-weight:600}
+.cell.case{border-style:dashed;border-color:var(--dusk)}
+.cell.cur{outline:2px solid var(--ink);outline-offset:1px}
+.cell.fl::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--rose)}
+.cell.ok{background:var(--sea);border-color:var(--sea);color:#0b201b;font-weight:600}
+.cell.bad{background:var(--rose);border-color:var(--rose);color:#2a0d16;font-weight:600}
+.cell.skip{border-color:var(--rose);color:var(--rose)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;color:var(--soft);font-size:13px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;border:1px solid var(--line)}
+.doms{margin-top:18px;display:grid;gap:10px}
+.dom{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:14px}
+.track{grid-column:1/-1;height:8px;border-radius:4px;background:#00000040;overflow:hidden}
+.track span{display:block;height:100%;background:var(--dusk);transition:width .3s}
+.res{margin-top:28px}
+.score{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 32px;align-items:center}
+.big{font:300 clamp(56px,9vw,104px)/1 "Inter Tight",Inter,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.verdict{font-size:18px;margin:0}
+.miss{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px}
+.miss li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.miss button{min-height:44px;border-radius:9px;border:1px solid var(--rose);background:transparent;color:var(--rose);font-weight:600}
+.miss small{color:var(--soft)}
+.foot{color:var(--soft);font-size:14px;border-top:1px solid var(--line)}
+.foot a{color:var(--rose)}
+.dlg{position:fixed;inset:0;background:#0009;display:none;place-items:center;padding:16px;z-index:5}
+.dlg.on{display:grid}
+.dlg .card{max-width:440px}
+.dlg p{margin:0 0 16px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.top{grid-template-columns:minmax(0,1fr)}.clock{text-align:left}.stem{font-size:17px}.score{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.track span{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Simulacro DP-800</h1>
+        <p class="sub">50 preguntas originales del kit, con el caso práctico <em>Contoso Outdoor</em> (39–44). Examen real: 120 min y 700/1000 para aprobar.</p>
+      </div>
+      <div class="clock" aria-live="off">
+        <div class="time" id="time">100:00</div>
+        <div class="meta" id="meta">0 de 50 respondidas</div>
+      </div>
+    </div>
+    <div class="bar">
+      <div class="seg" role="group" aria-label="Modo">
+        <button id="mExam" aria-pressed="true">Modo examen</button>
+        <button id="mPrac" aria-pressed="false">Modo práctica</button>
+      </div>
+      <button class="btn main" id="grade">Corregir</button>
+      <button class="btn" id="reset">Reiniciar</button>
+    </div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap grid">
+    <section class="card" id="qcard" aria-live="polite"></section>
+    <aside class="card sheet">
+      <h2>Hoja de respuestas</h2>
+      <p class="sub" id="sheetSub">Pulsa un número para ir a esa pregunta.</p>
+      <div class="cells" id="cells"></div>
+      <div class="legend">
+        <span><i style="background:var(--dusk)"></i>Respondida</span>
+        <span><i style="background:var(--rose);border-radius:50%"></i>Para revisar</span>
+        <span><i style="border-style:dashed;border-color:var(--dusk)"></i>Caso práctico</span>
+        <span><i style="background:var(--sea)"></i>Correcta</span>
+        <span><i style="background:var(--rose)"></i>Incorrecta</span>
+        <span><i style="border-color:var(--rose)"></i>Sin responder</span>
+      </div>
+      <div class="doms" id="doms"></div>
+    </aside>
+  </div>
+  <div class="wrap"><section class="card res" id="res" hidden></section></div>
+</main>
+
+<footer class="band foot">
+  <div class="wrap">Teclado: A–E elige · ← → cambia de pregunta · F marca para revisar. Tus respuestas se guardan en este navegador. Preguntas escritas para el kit a partir del temario público, no del examen real.</div>
+</footer>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div class="card"><p id="dlgT"></p><div class="bar"><button class="btn main" id="dlgOk">Sí</button><button class="btn" id="dlgNo">Cancelar</button></div></div>
+</div>
+
+<script>
+{
+const DATA={"case": "<p><strong>Contexto.<\/strong> Contoso Outdoor vende material de montaña online en España, Portugal y Francia.<\/p><p><strong>Entorno actual<\/strong><\/p><ul><li>Azure SQL Database (General Purpose, 8 vCores, compatibilidad 170) con las tablas <code>Producto<\/code> (45.000 filas), <code>Resena<\/code> (1,2 millones), <code>Pedido<\/code> y <code>Cliente<\/code>.<\/li><li>Las descripciones y las reseñas están en <strong>español, portugués y francés<\/strong>.<\/li><li>Una aplicación web .NET en Azure App Service se conecta hoy con un <strong>login SQL<\/strong> cuya contraseña está en <code>appsettings.json<\/code>.<\/li><\/ul><p><strong>Requisitos<\/strong><\/p><ol><li><strong>Buscador:<\/strong> los clientes escriben consultas como \"mochila ligera para travesías de varios días con lluvia\" o referencias exactas como \"XT-450\". El buscador debe encontrar productos relevantes en cualquier idioma y también por referencia exacta.<\/li><li><strong>Asistente:<\/strong> un chat responde preguntas sobre productos usando <strong>solo<\/strong> el catálogo y las reseñas de Contoso, citando el id del producto.<\/li><li><strong>Seguridad:<\/strong> eliminar las contraseñas de la aplicación. La base de datos llamará a Azure OpenAI <strong>sin claves de API<\/strong>.<\/li><li><strong>Frescura:<\/strong> cuando cambia la descripción de un producto, su embedding debe actualizarse en segundos <strong>sin afectar a la latencia<\/strong> de las escrituras de la aplicación.<\/li><li><strong>Rendimiento:<\/strong> la búsqueda sobre las reseñas (1,2 millones de chunks) debe responder en menos de 300 ms.<\/li><li><strong>Costes:<\/strong> minimizar las llamadas a Azure OpenAI.<\/li><\/ol>", "req6": "cachear los embeddings de las consultas frecuentes, regenerar los embeddings solo cuando cambian las columnas relevantes, usar un top-k pequeño, <code>max_tokens<\/code> limitado y un modelo pequeño para las tareas sencillas.", "qs": [{"n": 1, "q": "Necesitas almacenar el historial de cambios de precios para responder \"¿qué precio tenía el artículo X el 3 de marzo?\", con el mínimo código. ¿Qué usas?", "o": [["A", "Trigger de auditoría"], ["B", "Tabla temporal <em>system-versioned<\/em>"], ["C", "CDC"], ["D", "Ledger <em>append-only<\/em>"]], "a": ["B"], "e": "Tabla temporal + <code>FOR SYSTEM_TIME AS OF<\/code>", "r": "D1-1", "d": "D1", "c": 0}, {"n": 2, "q": "Tienes <code>CREATE PARTITION FUNCTION pf(date) AS RANGE RIGHT FOR VALUES ('2026-01-01','2026-07-01')<\/code>. ¿Cuántas particiones hay y en cuál cae <code>'2026-07-01'<\/code>?", "o": [["A", "2 particiones; la 2"], ["B", "3 particiones; la 3"], ["C", "3 particiones; la 2"], ["D", "4 particiones; la 3"]], "a": ["B"], "e": "2 límites = 3 particiones. Con <code>RANGE RIGHT<\/code>, el límite <code>'2026-07-01'<\/code> empieza la partición 3", "r": "D1-1", "d": "D1", "c": 0}, {"n": 3, "q": "Una FK <code>Pedido.ClienteId → Cliente.ClienteId<\/code> hace lentos los borrados de clientes. ¿Qué falta casi seguro?", "o": [["A", "<code>ON DELETE CASCADE<\/code>"], ["B", "Un índice sobre <code>Pedido.ClienteId<\/code>"], ["C", "Un trigger INSTEAD OF"], ["D", "Una restricción CHECK"]], "a": ["B"], "e": "La FK no crea índice. Sin él, cada borrado escanea <code>Pedido<\/code>", "r": "D1-1", "d": "D1", "c": 0}, {"n": 4, "q": "¿Qué tipo de índice se recomienda para una tabla OLTP que además necesita informes analíticos en tiempo real sobre los mismos datos?", "o": [["A", "Clustered columnstore"], ["B", "Nonclustered columnstore sobre la tabla rowstore"], ["C", "Índice hash"], ["D", "Índice filtrado"]], "a": ["B"], "e": "NCCI sobre rowstore = HTAP", "r": "D1-1", "d": "D1", "c": 0}, {"n": 5, "q": "Elige la sentencia que crea una tabla de grafo de aristas que solo puede conectar <code>Cliente<\/code> con <code>Producto<\/code>.", "o": [["A", "<code>CREATE TABLE Compro (CONSTRAINT ec CONNECTION (Cliente TO Producto)) AS EDGE<\/code>"], ["B", "<code>CREATE TABLE Compro (FOREIGN KEY ...) AS NODE<\/code>"], ["C", "<code>CREATE EDGE Compro FROM Cliente TO Producto<\/code>"], ["D", "<code>CREATE TABLE Compro AS GRAPH (Cliente, Producto)<\/code>"]], "a": ["A"], "e": "Restricción de arista <code>CONNECTION (A TO B)<\/code>", "r": "D1-1", "d": "D1", "c": 0}, {"n": 6, "q": "Una consulta debe devolver, por cada categoría, el producto más caro (sin empates). ¿Qué patrón es correcto?", "o": [["A", "<code>GROUP BY Categoria<\/code> + <code>MAX(Precio)<\/code> + <code>SELECT Nombre<\/code>"], ["B", "CTE con <code>ROW_NUMBER() OVER (PARTITION BY Categoria ORDER BY Precio DESC)<\/code> y filtro <code>rn = 1<\/code>"], ["C", "<code>RANK()<\/code> en el <code>WHERE<\/code>"], ["D", "<code>DISTINCT TOP 1<\/code>"]], "a": ["B"], "e": "Top-N por grupo con <code>ROW_NUMBER<\/code>", "r": "D1-3", "d": "D1", "c": 0}, {"n": 7, "q": "¿Qué devuelve <code>REGEXP_COUNT('a1b22c333', '[0-9]+')<\/code>?", "o": [["A", "6"], ["B", "3"], ["C", "1"], ["D", "9"]], "a": ["B"], "e": "Coincidencias: \"1\", \"22\", \"333\"", "r": "D1-3", "d": "D1", "c": 0}, {"n": 8, "q": "¿Qué función extrae el <strong>dominio<\/strong> de un email usando un grupo de captura?", "o": [["A", "<code>REGEXP_LIKE<\/code>"], ["B", "<code>REGEXP_SUBSTR(email, '@(.+)$', 1, 1, 'i', 1)<\/code>"], ["C", "<code>REGEXP_COUNT<\/code>"], ["D", "<code>STRING_SPLIT<\/code>"]], "a": ["B"], "e": "<code>REGEXP_SUBSTR<\/code> con el parámetro de grupo de captura", "r": "D1-3", "d": "D1", "c": 0}, {"n": 9, "q": "<code>JSON_VALUE(@j, '$.items')<\/code> devuelve NULL aunque <code>items<\/code> existe y es un array. ¿Por qué?", "o": [["A", "Hace falta el modo <code>strict<\/code>"], ["B", "<code>JSON_VALUE<\/code> solo devuelve escalares; para arrays se usa <code>JSON_QUERY<\/code>"], ["C", "El array está vacío"], ["D", "Falta <code>ISJSON<\/code>"]], "a": ["B"], "e": "Los arrays y objetos se extraen con <code>JSON_QUERY<\/code>", "r": "D1-3", "d": "D1", "c": 0}, {"n": 10, "q": "Quieres obtener <code>[{\"id\":1,\"lineas\":[...]}]<\/code> agregando las líneas de cada pedido en una sola consulta con <code>GROUP BY<\/code> (SQL Server 2025). ¿Qué función agrega las filas en un array?", "o": [["A", "<code>STRING_AGG<\/code>"], ["B", "<code>JSON_ARRAYAGG<\/code>"], ["C", "<code>OPENJSON<\/code>"], ["D", "<code>JSON_MODIFY<\/code>"]], "a": ["B"], "e": "<code>JSON_ARRAYAGG<\/code> (con <code>JSON_OBJECT<\/code>)", "r": "D1-3", "d": "D1", "c": 0}, {"n": 11, "q": "¿Qué valor devuelve <code>EDIT_DISTANCE('gato', 'pato')<\/code>?", "o": [["A", "0"], ["B", "1"], ["C", "75"], ["D", "0,25"]], "a": ["B"], "e": "Una sustitución (g → p)", "r": "D1-3", "d": "D1", "c": 0}, {"n": 12, "q": "Un procedimiento con <code>SET XACT_ABORT ON<\/code> y <code>TRY...CATCH<\/code> falla dentro de una transacción. En el CATCH, ¿qué comprobación garantiza que se puede hacer ROLLBACK?", "o": [["A", "<code>IF @@ERROR &lt;&gt; 0<\/code>"], ["B", "<code>IF XACT_STATE() &lt;&gt; 0<\/code>"], ["C", "<code>IF @@ROWCOUNT = 0<\/code>"], ["D", "<code>IF ERROR_SEVERITY() &gt; 10<\/code>"]], "a": ["B"], "e": "<code>XACT_STATE()<\/code> ≠ 0 indica que hay transacción (1 confirmable, −1 condenada)", "r": "D1-3", "d": "D1", "c": 0}, {"n": 13, "q": "Tras <code>THROW 50001, 'Saldo insuficiente', 1;<\/code> la sentencia anterior no termina en <code>;<\/code>. ¿Qué ocurre?", "o": [["A", "Nada"], ["B", "Error de sintaxis o interpretación incorrecta: la sentencia anterior a <code>THROW<\/code> debe terminar en <code>;<\/code>"], ["C", "Se convierte en RAISERROR"], ["D", "Se ignora el THROW"]], "a": ["B"], "e": "La sentencia previa a <code>THROW<\/code> debe terminar en <code>;<\/code>", "r": "D1-3", "d": "D1", "c": 0}, {"n": 14, "q": "¿Cuál es la principal ventaja de una inline TVF frente a una multi-statement TVF?", "o": [["A", "Admite varias sentencias"], ["B", "El optimizador la expande y usa estadísticas reales"], ["C", "Permite modificar datos"], ["D", "Se compila de forma nativa"]], "a": ["B"], "e": "La inline se expande y la MSTVF es una caja negra", "r": "D1-2", "d": "D1", "c": 0}, {"n": 15, "q": "¿Qué objeto usarías para <strong>impedir<\/strong> que se ejecute <code>DROP TABLE<\/code> en una base de datos y registrar quién lo intentó?", "o": [["A", "Trigger DML AFTER DELETE"], ["B", "Trigger DDL <code>ON DATABASE FOR DROP_TABLE<\/code>"], ["C", "RLS"], ["D", "Auditoría a Blob"]], "a": ["B"], "e": "Trigger DDL con <code>EVENTDATA()<\/code> y <code>ROLLBACK<\/code>", "r": "D1-2", "d": "D1", "c": 0}, {"n": 16, "q": "¿Dónde debe estar el fichero que define los servidores MCP de un <em>workspace<\/em> de VS Code para todo el equipo?", "o": [["A", "<code>.github/mcp.json<\/code>"], ["B", "<code>.vscode/mcp.json<\/code>"], ["C", "<code>mcp.config<\/code> en la raíz"], ["D", "<code>settings.json<\/code> del usuario"]], "a": ["B"], "e": "<code>.vscode/mcp.json<\/code>", "r": "D1-4", "d": "D1", "c": 0}, {"n": 17, "q": "Quieres que Copilot genere SIEMPRE los procedimientos con <code>SET NOCOUNT ON<\/code>, <code>TRY...CATCH<\/code> y el prefijo <code>usp_<\/code>, para todos los desarrolladores del repositorio. ¿Qué creas?", "o": [["A", "<code>.github/copilot-instructions.md<\/code>"], ["B", "Un prompt manual en cada sesión"], ["C", "<code>.vscode/mcp.json<\/code>"], ["D", "Un fichero CODEOWNERS"]], "a": ["A"], "e": "Instrucciones de repositorio", "r": "D1-4", "d": "D1", "c": 0}, {"n": 18, "q": "¿Qué afirmación sobre la seguridad de MCP es <strong>correcta<\/strong>?", "o": [["A", "Conviene dar <code>db_owner<\/code> al servidor MCP para que tenga más contexto"], ["B", "Usa cuentas de <strong>mínimo privilegio<\/strong> (por ejemplo, solo lectura del esquema) y entornos de desarrollo o test"], ["C", "Las credenciales deben ir en <code>copilot-instructions.md<\/code>"], ["D", "MCP cifra los datos de extremo a extremo y por eso da igual el entorno"]], "a": ["B"], "e": "Mínimo privilegio y entornos que no sean de producción", "r": "D1-4", "d": "D1", "c": 0}, {"n": 19, "q": "¿Qué ocurre si insertas un JSON mal formado en una columna de tipo <code>json<\/code>?", "o": [["A", "Se guarda como texto"], ["B", "Se produce un error porque el tipo valida el documento"], ["C", "Se guarda NULL"], ["D", "Se convierte en un array vacío"]], "a": ["B"], "e": "El tipo <code>json<\/code> valida el documento", "r": "D1-1", "d": "D1", "c": 0}, {"n": 20, "q": "¿Qué control <strong>no<\/strong> impide que un DBA con <code>db_owner<\/code> vea los salarios en claro?", "o": [["A", "Always Encrypted"], ["B", "Always Encrypted con enclaves"], ["C", "<strong>Dynamic Data Masking<\/strong>"], ["D", "Cifrado en el cliente por la aplicación"]], "a": ["C"], "e": "DDM no protege frente a administradores ni cifra", "r": "D2-1", "d": "D2", "c": 0}, {"n": 21, "q": "¿Qué dos elementos componen RLS? (Elige dos.)", "o": [["A", "Función inline con valores de tabla"], ["B", "<code>CREATE SECURITY POLICY<\/code>"], ["C", "<code>ADD MASKED WITH<\/code>"], ["D", "<code>GRANT UNMASK<\/code>"], ["E", "Certificado"]], "a": ["A", "B"], "e": "Predicado (inline TVF) + directiva de seguridad", "r": "D2-1", "d": "D2", "c": 0}, {"n": 22, "q": "Una función de Azure (identidad administrada asignada por el usuario <code>id-ingesta<\/code>) debe insertar en <code>Staging.Eventos<\/code> y nada más. ¿Qué haces en la base de datos?", "o": [["A", "<code>CREATE LOGIN<\/code> con contraseña"], ["B", "<code>CREATE USER [id-ingesta] FROM EXTERNAL PROVIDER; GRANT INSERT ON Staging.Eventos TO [id-ingesta];<\/code>"], ["C", "<code>ALTER ROLE db_owner ADD MEMBER [id-ingesta]<\/code>"], ["D", "Añadirla como administrador de Entra del servidor"]], "a": ["B"], "e": "Usuario de Entra + permiso mínimo", "r": "D2-1", "d": "D2", "c": 0}, {"n": 23, "q": "¿Qué combinación permite analizar la auditoría de Azure SQL con KQL y alertas casi en tiempo real?", "o": [["A", "Blob Storage"], ["B", "<strong>Log Analytics<\/strong>"], ["C", "Event Hubs sin consumidor"], ["D", "Fichero local"]], "a": ["B"], "e": "Log Analytics (KQL y alertas)", "r": "D2-1", "d": "D2", "c": 0}, {"n": 24, "q": "Una base de datos en Azure SQL tiene picos de CPU impredecibles y periodos largos inactivos. ¿Qué configuración de cómputo es más rentable?", "o": [["A", "Aprovisionado con el máximo de vCores"], ["B", "Serverless con mínimo y máximo de vCores y auto-pausa"], ["C", "Business Critical"], ["D", "DTU Premium"]], "a": ["B"], "e": "Serverless con auto-pausa", "r": "D2-2", "d": "D2", "c": 0}, {"n": 25, "q": "¿Cuál de estos fenómenos <strong>sí<\/strong> puede ocurrir en READ COMMITTED SNAPSHOT?", "o": [["A", "Lecturas sucias"], ["B", "Lecturas no repetibles dentro de la misma transacción"], ["C", "Que un lector bloquee a un escritor"], ["D", "Ninguno"]], "a": ["B"], "e": "RCSI es por sentencia: dos lecturas en la misma transacción pueden diferir", "r": "D2-2", "d": "D2", "c": 0}, {"n": 26, "q": "El informe <em>Regressed Queries<\/em> de Query Store muestra una consulta con un plan nuevo mucho peor. ¿Qué opción <strong>automática<\/strong> evita estas regresiones en el futuro?", "o": [["A", "<code>AUTOMATIC_TUNING (FORCE_LAST_GOOD_PLAN = ON)<\/code>"], ["B", "<code>OPTIMIZE_FOR_AD_HOC_WORKLOADS<\/code>"], ["C", "<code>MAXDOP = 1<\/code>"], ["D", "<code>READ_COMMITTED_SNAPSHOT OFF<\/code>"]], "a": ["A"], "e": "Ajuste automático <code>FORCE_LAST_GOOD_PLAN<\/code>", "r": "D2-2", "d": "D2", "c": 0}, {"n": 27, "q": "¿Qué DMV muestra el consumo de CPU, E/S de datos y log de una base de datos de Azure SQL cada 15 segundos?", "o": [["A", "<code>sys.dm_os_wait_stats<\/code>"], ["B", "<code>sys.dm_db_resource_stats<\/code>"], ["C", "<code>sys.dm_exec_sessions<\/code>"], ["D", "<code>sys.query_store_plan<\/code>"]], "a": ["B"], "e": "<code>sys.dm_db_resource_stats<\/code>", "r": "D2-2", "d": "D2", "c": 0}, {"n": 28, "q": "El plan real muestra \"Estimated Rows: 1, Actual Rows: 480.000\" en una tabla variable. ¿Qué mejora es más probable?", "o": [["A", "Cambiar a una tabla temporal <code>#temp<\/code> (que tiene estadísticas)"], ["B", "Añadir <code>NOLOCK<\/code>"], ["C", "Reducir MAXDOP"], ["D", "Reconstruir el índice clustered"]], "a": ["A"], "e": "Las variables de tabla dan estimaciones bajas. <code>#temp<\/code> tiene estadísticas (también ayuda la compilación diferida en compatibilidad 150 o superior)", "r": "D2-2", "d": "D2", "c": 0}, {"n": 29, "q": "Se produce un interbloqueo entre dos sesiones. ¿Qué recibe la víctima y qué debe hacer la aplicación?", "o": [["A", "Error 3960; ignorarlo"], ["B", "Error <strong>1205<\/strong>; reintentar la transacción"], ["C", "Error 18456; cambiar la contraseña"], ["D", "Timeout; aumentar <code>@timeout<\/code>"]], "a": ["B"], "e": "1205 y reintento", "r": "D2-2", "d": "D2", "c": 0}, {"n": 30, "q": "Antes de desplegar en producción quieres ver un <strong>resumen XML<\/strong> de las operaciones (incluidas posibles pérdidas de datos). ¿Qué acción usas?", "o": [["A", "<code>/Action:DeployReport<\/code>"], ["B", "<code>/Action:Extract<\/code>"], ["C", "<code>/Action:Export<\/code>"], ["D", "<code>/Action:Publish<\/code>"]], "a": ["A"], "e": "DeployReport = XML. Script = T-SQL", "r": "D2-3", "d": "D2", "c": 0}, {"n": 31, "q": "Un proyecto SDK-style incluye automáticamente todos los <code>.sql<\/code>. ¿Cómo excluyes del modelo un script de datos que solo se incluye con <code>:r<\/code>?", "o": [["A", "Borrándolo"], ["B", "<code>&lt;Build Remove=\"Scripts\\Datos\\*.sql\" /&gt;<\/code> (y <code>&lt;None Include=...&gt;<\/code>) en el <code>.sqlproj<\/code>"], ["C", "Renombrándolo a <code>.txt<\/code>"], ["D", "Con <code>.gitignore<\/code>"]], "a": ["B"], "e": "<code>Build Remove<\/code> + <code>None Include<\/code>", "r": "D2-3", "d": "D2", "c": 0}, {"n": 32, "q": "¿Qué fichero hace que los cambios en <code>/Ventas/Seguridad/<\/code> requieran la revisión del equipo de seguridad en las PR?", "o": [["A", "<code>.github/CODEOWNERS<\/code>"], ["B", "<code>copilot-instructions.md<\/code>"], ["C", "<code>dab-config.json<\/code>"], ["D", "<code>.gitattributes<\/code>"]], "a": ["A"], "e": "CODEOWNERS", "r": "D2-3", "d": "D2", "c": 0}, {"n": 33, "q": "Un despliegue con SqlPackage se detiene con \"<em>The schema update is terminating because data loss might occur<\/em>\". ¿Qué propiedad lo provoca?", "o": [["A", "<code>DropObjectsNotInSource<\/code>"], ["B", "<code>BlockOnPossibleDataLoss=True<\/code>"], ["C", "<code>GenerateSmartDefaults<\/code>"], ["D", "<code>IncludeTransactionalScripts<\/code>"]], "a": ["B"], "e": "<code>BlockOnPossibleDataLoss<\/code> (por defecto True)", "r": "D2-3", "d": "D2", "c": 0}, {"n": 34, "q": "En Azure DevOps, ¿qué impide que un pipeline lanzado desde una rama <code>feature/*<\/code> use la <em>service connection<\/em> de producción?", "o": [["A", "Un <em>branch control check<\/em> en la <em>service connection<\/em>"], ["B", "CODEOWNERS"], ["C", "Un trigger <code>pr:<\/code>"], ["D", "Una variable secreta"]], "a": ["A"], "e": "<em>Branch control check<\/em>", "r": "D2-3", "d": "D2", "c": 0}, {"n": 35, "q": "En DAB quieres que los <em>claims<\/em> del usuario lleguen a <code>SESSION_CONTEXT<\/code> para aplicar RLS. ¿Qué opción activas?", "o": [["A", "<code>\"set-session-context\": true<\/code> en <code>data-source.options<\/code>"], ["B", "<code>\"allow-introspection\": true<\/code>"], ["C", "<code>\"mode\": \"development\"<\/code>"], ["D", "<code>\"cache\": { \"enabled\": true }<\/code>"]], "a": ["A"], "e": "<code>set-session-context<\/code>", "r": "D2-4", "d": "D2", "c": 0}, {"n": 36, "q": "Quieres reducir la carga de la base de datos para un catálogo que cambia una vez al día y se consulta miles de veces por minuto mediante DAB. ¿Qué configuras?", "o": [["A", "<code>\"cache\": { \"enabled\": true, \"ttl-seconds\": 300 }<\/code> en la entidad"], ["B", "<code>depth-limit<\/code>"], ["C", "<code>request-body-strict<\/code>"], ["D", "<code>key-fields<\/code>"]], "a": ["A"], "e": "Caché por entidad con TTL", "r": "D2-4", "d": "D2", "c": 0}, {"n": 37, "q": "En GraphQL (DAB), los clientes deben consultar pedidos con su cliente en una sola petición. ¿Qué defines?", "o": [["A", "Una relación <code>\"cardinality\": \"one\"<\/code> de <code>Pedido<\/code> a <code>Cliente<\/code> en <code>relationships<\/code>"], ["B", "Una vista con un JOIN obligatoriamente"], ["C", "Un procedimiento con dos conjuntos de resultados"], ["D", "CORS"]], "a": ["A"], "e": "Relaciones de GraphQL", "r": "D2-4", "d": "D2", "c": 0}, {"n": 38, "q": "¿Qué mecanismo de captura de cambios registra <strong>qué filas<\/strong> cambiaron sin guardar los valores, con mínimo coste?", "o": [["A", "CDC"], ["B", "<strong>Change Tracking<\/strong>"], ["C", "CES"], ["D", "Ledger"]], "a": ["B"], "e": "Change Tracking", "r": "D2-4", "d": "D2", "c": 0}, {"n": 39, "q": "¿Qué característica del modelo de embeddings es imprescindible para el requisito 1?", "o": [["A", "Multimodal"], ["B", "<strong>Multilingüe<\/strong>"], ["C", "Salida estructurada"], ["D", "3072 dimensiones"]], "a": ["B"], "e": "Contenido y consultas en 3 idiomas", "r": "D3-1", "d": "D3", "c": 1}, {"n": 40, "q": "¿Qué estrategia de búsqueda cumple mejor el requisito 1?", "o": [["A", "Solo vectorial"], ["B", "Solo full-text"], ["C", "<strong>Híbrida<\/strong> (full-text + vectorial) con <strong>RRF<\/strong>"], ["D", "<code>LIKE<\/code> con comodines"]], "a": ["C"], "e": "Semántica + referencias exactas = híbrida + RRF", "r": "D3-2", "d": "D3", "c": 1}, {"n": 41, "q": "Para el requisito 5, ¿qué haces sobre la tabla de chunks de reseñas?", "o": [["A", "Búsqueda exacta con <code>VECTOR_DISTANCE<\/code>"], ["B", "<code>CREATE VECTOR INDEX ... WITH (METRIC = 'cosine', TYPE = 'DiskANN')<\/code> y consultas con <code>VECTOR_SEARCH<\/code>"], ["C", "Índice columnstore"], ["D", "Particionar la tabla por idioma y usar <code>VECTOR_DISTANCE<\/code>"]], "a": ["B"], "e": "1,2 millones de filas y &lt; 300 ms = ANN con DiskANN", "r": "D3-2", "d": "D3", "c": 1}, {"n": 42, "q": "Para el requisito 3 (parte de la base de datos), ¿qué credencial creas?", "o": [["A", "<code>WITH IDENTITY = 'HTTPEndpointHeaders', SECRET = '{\"api-key\":\"...\"}'<\/code>"], ["B", "<code>WITH IDENTITY = 'Managed Identity', SECRET = '{\"resourceid\":\"https://cognitiveservices.azure.com\"}'<\/code> + rol <em>Cognitive Services OpenAI User<\/em>"], ["C", "<code>WITH IDENTITY = 'sa'<\/code>"], ["D", "No hace falta credencial"]], "a": ["B"], "e": "Identidad administrada sin claves", "r": "D2-1 / D3-1", "d": "D3", "c": 1}, {"n": 43, "q": "Para el requisito 4, ¿qué propones?", "o": [["A", "Trigger AFTER UPDATE que llame a <code>AI_GENERATE_EMBEDDINGS<\/code> en la misma transacción"], ["B", "<strong>Azure Functions con SQL trigger binding<\/strong> (con Change Tracking activado) que regenere el embedding cuando cambien las columnas relevantes"], ["C", "Un job nocturno"], ["D", "CES hacia Event Hubs sin consumidor"]], "a": ["B"], "e": "Fuera de la transacción, casi en tiempo real, con reintentos", "r": "D3-1", "d": "D3", "c": 1}, {"n": 44, "q": "Para el requisito 2, el procedimiento del asistente construye el contexto y llama al modelo. ¿Qué secuencia es correcta?", "o": [["A", "<code>FOR JSON PATH<\/code> con el top-k de la búsqueda → <code>JSON_OBJECT<\/code> con los mensajes <code>system<\/code>/<code>user<\/code> → <code>sp_invoke_external_rest_endpoint<\/code> → <code>JSON_VALUE(@r, '$.result.choices[0].message.content')<\/code>"], ["B", "<code>OPENJSON<\/code> del catálogo completo → <code>AI_GENERATE_EMBEDDINGS<\/code> → <code>JSON_QUERY(@r, '$.response')<\/code>"], ["C", "Enviar toda la tabla <code>Producto<\/code> al modelo en cada pregunta"], ["D", "<code>sp_executesql<\/code> con la pregunta del usuario concatenada en el SQL"]], "a": ["A"], "e": "Patrón RAG completo", "r": "D3-3", "d": "D3", "c": 1}, {"n": 45, "q": "¿Qué función de vectores convierte un vector a longitud unitaria?", "o": [["A", "<code>VECTOR_NORM<\/code>"], ["B", "<code>VECTOR_NORMALIZE<\/code>"], ["C", "<code>VECTORPROPERTY<\/code>"], ["D", "<code>VECTOR_DISTANCE<\/code>"]], "a": ["B"], "e": "<code>VECTOR_NORMALIZE<\/code>", "r": "D3-2", "d": "D3", "c": 0}, {"n": 46, "q": "¿Cuánto ocupa aproximadamente un <code>vector(768)<\/code> en float32?", "o": [["A", "768 bytes"], ["B", "~3 KB"], ["C", "~6 KB"], ["D", "~12 KB"]], "a": ["B"], "e": "768 × 4 bytes ≈ 3 KB", "r": "D3-2", "d": "D3", "c": 0}, {"n": 47, "q": "Un índice vectorial creado con una versión anterior aplica el <code>WHERE<\/code> <strong>después<\/strong> del top-k y a veces devuelve menos filas de las pedidas. ¿Cómo se llama este comportamiento y cómo se resuelve?", "o": [["A", "Filtrado iterativo; añadir <code>MAXDOP<\/code>"], ["B", "<strong>Post-filtrado<\/strong>; migrar a un índice de la versión actual (filtrado iterativo) o aumentar el número de candidatos"], ["C", "Deriva; Schema Compare"], ["D", "<em>Parameter sniffing<\/em>; <code>RECOMPILE<\/code>"]], "a": ["B"], "e": "Post-filtrado de los índices heredados", "r": "D3-2", "d": "D3", "c": 0}, {"n": 48, "q": "En la lista de RRF, un producto solo aparece en la lista vectorial (posición 2, k = 60). ¿Qué puntuación obtiene si usas <code>FULL OUTER JOIN<\/code> y <code>COALESCE(..., 0)<\/code>?", "o": [["A", "0"], ["B", "1/62 ≈ 0,0161"], ["C", "2/60"], ["D", "No aparece en el resultado"]], "a": ["B"], "e": "0 + 1/(60+2)", "r": "D3-2", "d": "D3", "c": 0}, {"n": 49, "q": "¿Qué valor devuelve <code>sp_invoke_external_rest_endpoint<\/code> cuando la llamada HTTP termina con éxito (2xx)?", "o": [["A", "1"], ["B", "200"], ["C", "<strong>0<\/strong>"], ["D", "NULL"]], "a": ["C"], "e": "0 = 2xx. Si no, el código HTTP", "r": "D3-3", "d": "D3", "c": 0}, {"n": 50, "q": "¿Qué permiso necesita un usuario para usar <code>AI_GENERATE_EMBEDDINGS<\/code> con el modelo <code>dbo.Emb<\/code>?", "o": [["A", "<code>CONTROL<\/code> en la base de datos"], ["B", "<code>EXECUTE ON EXTERNAL MODEL::dbo.Emb<\/code>"], ["C", "<code>ALTER ANY EXTERNAL MODEL<\/code>"], ["D", "<code>db_owner<\/code>"]], "a": ["B"], "e": "<code>EXECUTE ON EXTERNAL MODEL<\/code>", "r": "D3-1", "d": "D3", "c": 0}]};
+const QS=DATA.qs, LIMIT=100*60;
+const DOM={D1:"D1 · Diseñar y desarrollar",D2:"D2 · Proteger, optimizar y desplegar",D3:"D3 · IA (con el caso práctico)"};
+const NOTES={"D1-1":"objetos de base de datos","D1-2":"objetos de programación","D1-3":"T-SQL avanzado","D1-4":"herramientas de IA","D2-1":"seguridad","D2-2":"rendimiento","D2-3":"CI/CD","D2-4":"integración y DAB","D3-1":"modelos y embeddings","D3-2":"búsqueda inteligente","D3-3":"RAG"};
+const $=id=>document.getElementById(id);
+const fresh=()=>({mode:"exam",ans:{},flag:{},cur:0,used:0,graded:false});
+let S=fresh();
+const KEY="dp800-simulacro-v1";
+function load(d){
+  let s=d&&d.ans?d:null;
+  if(!s){try{s=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){s=null}}
+  if(s&&s.ans)S=Object.assign(fresh(),s);
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const isOk=q=>{const a=(S.ans[q.n]||[]).slice().sort().join();return a===q.a.slice().sort().join()};
+const answered=q=>(S.ans[q.n]||[]).length>0;
+const reveal=q=>S.graded||(S.mode==="prac"&&(S.ans[q.n]||[]).length>=q.a.length);
+const fmt=t=>{t=Math.max(0,Math.round(t));return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0")};
+const noteTxt=r=>r.split(" / ").map(x=>x+" ("+(NOTES[x]||"")+")").join(" y ");
+
+function renderQ(){
+  const q=QS[S.cur], sel=S.ans[q.n]||[], multi=q.a.length>1, rv=reveal(q);
+  let h="";
+  if(q.c)h+=`<details class="case" ${q.n===39?"open":""}><summary>Caso práctico: Contoso Outdoor</summary>${DATA.case}</details>`;
+  h+=`<div class="qhead"><span>Pregunta ${q.n} de 50</span><span>${DOM[q.d]}</span></div>`;
+  h+=`<p class="stem">${q.q}</p>`;
+  if(multi)h+=`<p class="hint">Elige ${q.a.length} respuestas.</p>`;
+  h+=`<div class="opts${multi?" multi":""}" role="${multi?"group":"radiogroup"}">`+q.o.map(([k,t])=>{
+    let c="opt";
+    if(rv){if(q.a.includes(k))c+=" ok";else if(sel.includes(k))c+=" bad"}
+    else if(sel.includes(k))c+=" sel";
+    return `<button class="${c}" data-k="${k}" role="${multi?"checkbox":"radio"}" aria-checked="${sel.includes(k)}" ${rv?"aria-disabled=\"true\"":""}><span class="k">${k}</span><span>${t}</span></button>`;
+  }).join("")+`</div>`;
+  if(rv){
+    const ok=isOk(q), none=!answered(q);
+    h+=`<div class="fb${ok?"":" no"}"><b>${none?"Sin responder":ok?"Correcta":"Incorrecta"} · respuesta ${q.a.join(" y ")}</b>${q.e}. <span style="color:var(--soft)">Repasa ${noteTxt(q.r)}.</span></div>`;
+    if(q.n===44&&DATA.req6)h+=`<div class="fb"><b>Requisito 6 del caso (costes)</b>${DATA.req6}</div>`;
+  }
+  h+=`<div class="nav"><button class="btn" id="prev" ${S.cur===0?"disabled":""}>← Anterior</button><button class="btn flag" id="flag" aria-pressed="${!!S.flag[q.n]}">${S.flag[q.n]?"Marcada para revisar":"Marcar para revisar"}</button><button class="btn" id="next" ${S.cur===49?"disabled":""}>Siguiente →</button></div>`;
+  $("qcard").innerHTML=h;
+}
+function renderSheet(){
+  $("cells").innerHTML=QS.map((q,i)=>{
+    let c="cell";
+    if(q.c)c+=" case";
+    if(S.graded&&!answered(q))c+=" skip";
+    else if(S.graded||(S.mode==="prac"&&reveal(q)))c+=isOk(q)?" ok":" bad";
+    else if(answered(q))c+=" ans";
+    if(S.flag[q.n])c+=" fl";
+    if(i===S.cur)c+=" cur";
+    const st=answered(q)?"respondida":"sin responder";
+    return `<button class="${c}" data-i="${i}" aria-label="Pregunta ${q.n}, ${st}${S.flag[q.n]?", marcada":""}">${q.n}</button>`;
+  }).join("");
+  const n=QS.filter(answered).length, fl=Object.values(S.flag).filter(Boolean).length;
+  $("meta").textContent=`${n} de 50 respondidas${fl?` · ${fl} para revisar`:""}`;
+  $("doms").innerHTML=Object.keys(DOM).map(d=>{
+    const g=QS.filter(q=>q.d===d), a=g.filter(answered).length, ok=g.filter(isOk).length;
+    const show=S.graded, v=show?ok:a;
+    return `<div class="dom"><span>${DOM[d]}</span><span>${v}/${g.length}${show?" bien":""}</span><div class="track"><span style="width:${v/g.length*100}%;${show?"background:var(--sea)":""}"></span></div></div>`;
+  }).join("");
+  $("sheetSub").textContent=S.graded?"Corregido. Pulsa un número para ver la explicación.":"Pulsa un número para ir a esa pregunta.";
+}
+function renderRes(){
+  const r=$("res");
+  if(!S.graded){r.hidden=true;return}
+  const ok=QS.filter(isOk).length, pct=Math.round(ok/50*100);
+  const v=pct>=80?"Preparado: refuerza los fallos y haz el Practice Assessment oficial (objetivo ≥ 85 %).":pct>=70?"Cerca: repasa los apuntes de tus fallos antes de examinarte.":"Todavía no: vuelve a los apuntes y a los labs de los dominios más flojos.";
+  const miss=QS.filter(q=>!isOk(q));
+  r.hidden=false;
+  r.innerHTML=`<h2>Resultado</h2><div class="score"><div class="big">${ok}/50</div><div><p class="verdict"><strong>${pct} %</strong> · ${v}</p><p class="sub">Tiempo usado: ${fmt(S.used)}. Referencia del kit: ≥ 80 % indica que estás preparado (la nota real es escalada, 700/1000).</p></div></div>`+
+    (miss.length?`<ul class="miss">`+miss.map(q=>`<li><button data-i="${QS.indexOf(q)}" aria-label="Ver pregunta ${q.n}">${q.n}</button><div>${q.e} <small>· respuesta ${q.a.join(" y ")} · repasa ${noteTxt(q.r)}</small></div></li>`).join("")+`</ul>`:`<p>Sin fallos. Enhorabuena.</p>`);
+}
+function renderTime(){
+  const left=LIMIT-S.used, t=$("time");
+  t.textContent=S.mode==="prac"?fmt(S.used):fmt(left);
+  t.classList.toggle("low",S.mode==="exam"&&!S.graded&&left<600);
+  t.title=S.mode==="prac"?"Tiempo transcurrido":"Tiempo restante";
+}
+function renderMode(){$("mExam").setAttribute("aria-pressed",S.mode==="exam");$("mPrac").setAttribute("aria-pressed",S.mode==="prac");$("grade").textContent=S.graded?"Ver resultado":"Corregir"}
+function render(){renderQ();renderSheet();renderRes();renderTime();renderMode();save()}
+function go(i){S.cur=Math.max(0,Math.min(49,i));render()}
+function pick(k){
+  const q=QS[S.cur]; if(reveal(q))return;
+  let s=(S.ans[q.n]||[]).slice();
+  if(q.a.length>1){s=s.includes(k)?s.filter(x=>x!==k):s.concat(k);if(s.length>q.a.length)s.shift()}
+  else s=s[0]===k?[]:[k];
+  S.ans[q.n]=s; render();
+}
+let ask=null;
+function confirmBox(text,fn){$("dlgT").textContent=text;ask=fn;$("dlg").classList.add("on");$("dlgOk").focus()}
+function closeBox(){$("dlg").classList.remove("on");ask=null}
+$("dlgOk").addEventListener("click",()=>{const f=ask;closeBox();f&&f()});
+$("dlgNo").addEventListener("click",closeBox);
+function grade(){S.graded=true;render();$("res").scrollIntoView({behavior:"smooth",block:"start"})}
+$("qcard").addEventListener("click",e=>{
+  const o=e.target.closest(".opt"); if(o)return pick(o.dataset.k);
+  if(e.target.closest("#prev"))go(S.cur-1);
+  else if(e.target.closest("#next"))go(S.cur+1);
+  else if(e.target.closest("#flag")){const n=QS[S.cur].n;S.flag[n]=!S.flag[n];render()}
+});
+$("cells").addEventListener("click",e=>{const c=e.target.closest(".cell");if(c)go(+c.dataset.i)});
+$("res").addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(b){go(+b.dataset.i);$("qcard").scrollIntoView({behavior:"smooth",block:"start"})}});
+$("grade").addEventListener("click",()=>{
+  if(S.graded)return $("res").scrollIntoView({behavior:"smooth"});
+  const left=50-QS.filter(answered).length;
+  left?confirmBox(`Quedan ${left} preguntas sin responder. ¿Corregir de todos modos?`,grade):grade();
+});
+$("reset").addEventListener("click",()=>confirmBox("¿Borrar todas las respuestas y empezar de nuevo?",()=>{const m=S.mode;S=fresh();S.mode=m;render();window.scrollTo(0,0)}));
+$("mExam").addEventListener("click",()=>{S.mode="exam";render()});
+$("mPrac").addEventListener("click",()=>{S.mode="prac";render()});
+document.addEventListener("keydown",e=>{
+  if($("dlg").classList.contains("on")){if(e.key==="Escape")closeBox();return}
+  if(e.altKey||e.ctrlKey||e.metaKey||/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  const k=e.key.toUpperCase();
+  if(e.key==="ArrowRight")go(S.cur+1);
+  else if(e.key==="ArrowLeft")go(S.cur-1);
+  else if(k==="F"){const n=QS[S.cur].n;S.flag[n]=!S.flag[n];render()}
+  else if(/^[A-E]$/.test(k)&&QS[S.cur].o.some(o=>o[0]===k))pick(k);
+});
+const tick=setInterval(()=>{
+  if(S.graded||document.hidden)return;
+  S.used++;
+  if(S.mode==="exam"&&S.used>=LIMIT){S.used=LIMIT;grade();return}
+  renderTime(); if(S.used%15===0)save();
+},1000);
+function start(d){load(d);render()}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
+}
+</script>
+</body>
+</html>

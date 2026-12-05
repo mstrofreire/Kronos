@@ -33,6 +33,7 @@ Cada apunte incluye objetivos, teoría, ejemplos de T-SQL, tablas de decisión, 
 |---|---|
 | [preguntas-D1](03-practica/preguntas-D1-diseno-y-desarrollo.md) · [preguntas-D2](03-practica/preguntas-D2-seguridad-rendimiento-despliegue.md) · [preguntas-D3](03-practica/preguntas-D3-ia.md) | **107 preguntas** por dominio (35 + 40 + 32) con su explicación |
 | [simulacro-examen-50.md](03-practica/simulacro-examen-50.md) | **Simulacro de 50 preguntas** con caso práctico (*Contoso Outdoor*) y solucionario |
+| [simulacro-interactivo.html](03-practica/simulacro-interactivo.html) | El simulacro en versión interactiva (ábrelo en el navegador): temporizador, hoja de respuestas, modo práctica y corrección por dominio |
 | [trampas-y-tecnica-de-examen.md](03-practica/trampas-y-tecnica-de-examen.md) | 40 trampas habituales, diferencias entre Learn y la documentación, técnica de examen |
 
 ### [04 · Laboratorios](04-laboratorios/README.md)
